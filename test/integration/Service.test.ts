@@ -545,7 +545,7 @@ describe("services", () =>
             const g = await c.callGenerator<number>("count_to", [5]);
             assert.equal(await c.callFunctionGenNext(g), 0);
             // The generator expires without the client closing it
-            (await gen_context.getObjectSkel("test_gen_drop")).cleanupGenerators(Date.now() + 3600000);
+            (await gen_context.getObjectSkel("test_gen_drop")).cleanupGenerators(performance.now() + 3600000);
             const ran = await Promise.race([finished.then(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), 5000))]);
             assert.ok(ran, "the generator's finally block ran");
             await client.disconnectService(c);
