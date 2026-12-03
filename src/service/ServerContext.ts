@@ -85,6 +85,8 @@ export class ServerEndpoint implements Endpoint
     localEndpoint = 0;
     /** When the client last sent a message, in milliseconds since the epoch. Clients silent for the node's endpointInactivityTimeout are disconnected */
     lastMessageReceived = Date.now();
+    /** @internal lastMessageReceived on the monotonic clock, for the inactivity timeout */
+    last_message_mono = performance.now();
     /** The user the client has logged in as */
     authenticatedUser: AuthenticatedUser | null = null;
     private message_number = 0;
@@ -105,6 +107,7 @@ export class ServerEndpoint implements Endpoint
     messageReceived(m: Message): void
     {
         this.lastMessageReceived = Date.now();
+        this.last_message_mono = performance.now();
         const first = m.entries[0];
         if (first?.entryType === MessageEntryType.EndpointCheckCapability)
         {
@@ -776,10 +779,12 @@ export class ServerContext
 
     private periodicCleanup(): void
     {
-        const now = Date.now();
+        // Monotonic: with the wall clock, a forward clock step longer than the timeouts (NTP sync on a device
+        // without a real-time clock) dropped every client and destroyed every generator at the next cleanup
+        const now = performance.now();
         for (const c of [...this.clients.values()])
         {
-            if (now - c.lastMessageReceived > this.node.endpointInactivityTimeout) this.removeClient(c);
+            if (now - c.last_message_mono > this.node.endpointInactivityTimeout) this.removeClient(c);
         }
         const endpoints = new Set(this.clients.keys());
         for (const s of this.skels.values()) s.cleanupGenerators(now, endpoints);

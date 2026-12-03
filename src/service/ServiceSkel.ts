@@ -295,7 +295,7 @@ export class ServiceSkel
         {
             index = Math.floor(Math.random() * 0x7fffffff);
         } while (this.generators.has(index));
-        this.generators.set(index, { generator, endpoint: ep.localEndpoint, member, expires: Date.now() + GENERATOR_IDLE_TIMEOUT });
+        this.generators.set(index, { generator, endpoint: ep.localEndpoint, member, expires: performance.now() + GENERATOR_IDLE_TIMEOUT });
         return index;
     }
 
@@ -312,7 +312,7 @@ export class ServiceSkel
         {
             throw serviceError(MessageErrorType.InvalidOperation, "InvalidOperation", "Invalid generator");
         }
-        g.expires = Date.now() + (e.error === MessageErrorType.None ? GENERATOR_IDLE_TIMEOUT : GENERATOR_CLOSED_TIMEOUT);
+        g.expires = performance.now() + (e.error === MessageErrorType.None ? GENERATOR_IDLE_TIMEOUT : GENERATOR_CLOSED_TIMEOUT);
 
         const r = new MessageEntry(MessageEntryType.GeneratorNextRes, e.memberName);
         try

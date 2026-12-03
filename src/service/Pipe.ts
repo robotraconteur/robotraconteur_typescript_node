@@ -115,7 +115,12 @@ export class PipeServer<T = unknown>
                 let index = requested;
                 for (const p of this.endpoints.values())
                 {
-                    if (p.endpoint === endpoint && p.index >= index) index = p.index + 1;
+                    if (p.endpoint === endpoint && p.index >= index)
+                    {
+                        // index + 1 would not fit the int32 reply (it was sent wrapped to -2147483648), as Core
+                        if (p.index >= 0x7fffffff) throw memberError(MessageErrorType.InvalidArgument, "InvalidArgument", "Pipe endpoint index out of range");
+                        index = p.index + 1;
+                    }
                 }
                 if (index === -1)
                 {
@@ -442,8 +447,11 @@ export class PipeBroadcaster<T = unknown>
         const b: BroadcastEndpoint = { endpoint: p as PipeEndpoint<unknown>, backlog: new Set(), early_acks: new Set(), active_sends: 0 };
         p.packetAckReceivedEvent.addHandler((_e, number) =>
         {
+            // As Core: acks only matter with a backlog limit, and only a packet still being sent can be acked early.
+            // Keeping every other number let a client grow early_acks without bound with acks for packets never sent
+            if (this.maxBacklog < 0) return;
             if (b.backlog.has(number)) b.backlog.delete(number);
-            else b.early_acks.add(number);
+            else if (b.early_acks.size < b.active_sends) b.early_acks.add(number);
         });
         p.pipeEndpointClosedCallback = () =>
         {
@@ -458,7 +466,13 @@ export class PipeBroadcaster<T = unknown>
         return this.endpoints.length;
     }
 
-    /** Send a packet to every endpoint that is chosen by the predicate and within its backlog */
+    /**
+     * Send a packet to every endpoint that is chosen by the predicate and within its backlog. The promise resolves
+     * when the packet has been sent to all of them: with no backlog limit (-1, the default), one client that stops
+     * reading holds it until its connection closes, so a loop that awaits sendPacket for every packet stalls for all
+     * clients. Set maxBacklog, or do not await each packet in a loop that serves all clients (as Core documents for
+     * its PipeBroadcaster).
+     */
     async sendPacket(value: T): Promise<void>
     {
         const sends: Promise<void>[] = [];
@@ -476,7 +490,8 @@ export class PipeBroadcaster<T = unknown>
             sends.push(p.sendPacket(value).then((number) =>
             {
                 if (b.early_acks.has(number)) b.early_acks.delete(number);
-                else if (this.maxBacklog !== 0) b.backlog.add(number);
+                // With no limit (-1) the backlog is not used: a client that never acks would grow it per packet
+                else if (this.maxBacklog > 0) b.backlog.add(number);
             }, () =>
             {
                 this.endpoints = this.endpoints.filter((x) => x !== b);
