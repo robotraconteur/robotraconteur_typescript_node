@@ -9,6 +9,7 @@ The API may change in any release before 1.0.
   * A pipe connect past the int32 index range is refused.
   * Generator and client idle times are measured with a monotonic clock, so a wall clock step no longer expires every generator and client at once, or keeps them past their timeouts.
   * `PipeBroadcaster.sendPacket` documents that one stalled client holds the returned promise.
+* Require robotraconteur 0.1.2 or later as the peer dependency, for its fixes: its service definition validators no longer take exponential time on the service's own definitions, and replies to protocol requests are no longer queued without limit.
 
 ## 0.1.1
 
