@@ -115,7 +115,12 @@ export class PipeServer<T = unknown>
                 let index = requested;
                 for (const p of this.endpoints.values())
                 {
-                    if (p.endpoint === endpoint && p.index >= index) index = p.index + 1;
+                    if (p.endpoint === endpoint && p.index >= index)
+                    {
+                        // index + 1 would not fit the int32 reply (it was sent wrapped to -2147483648), as Core
+                        if (p.index >= 0x7fffffff) throw memberError(MessageErrorType.InvalidArgument, "InvalidArgument", "Pipe endpoint index out of range");
+                        index = p.index + 1;
+                    }
                 }
                 if (index === -1)
                 {
