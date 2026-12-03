@@ -458,7 +458,13 @@ export class PipeBroadcaster<T = unknown>
         return this.endpoints.length;
     }
 
-    /** Send a packet to every endpoint that is chosen by the predicate and within its backlog */
+    /**
+     * Send a packet to every endpoint that is chosen by the predicate and within its backlog. The promise resolves
+     * when the packet has been sent to all of them: with no backlog limit (-1, the default), one client that stops
+     * reading holds it until its connection closes, so a loop that awaits sendPacket for every packet stalls for all
+     * clients. Set maxBacklog, or do not await each packet in a loop that serves all clients (as Core documents for
+     * its PipeBroadcaster).
+     */
     async sendPacket(value: T): Promise<void>
     {
         const sends: Promise<void>[] = [];
