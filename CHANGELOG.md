@@ -2,6 +2,14 @@
 
 The API may change in any release before 1.0.
 
+## 0.1.2
+
+* Bug fixes, the same fixes as in Robot Raconteur Core 1.3.1 and 1.3.2:
+  * `PipeBroadcaster` no longer grows its ack bookkeeping without limit when a client acks packets that were never sent, or never acks.
+  * A pipe connect past the int32 index range is refused.
+  * Generator and client idle times are measured with a monotonic clock, so a wall clock step no longer expires every generator and client at once, or keeps them past their timeouts.
+  * `PipeBroadcaster.sendPacket` documents that one stalled client holds the returned promise.
+
 ## 0.1.1
 
 * Bug fixes in the service (sessions, locks and requests), wires and pipes, transports, discovery and node directories, several of them the same fixes as in Robot Raconteur Core 1.3.0.
