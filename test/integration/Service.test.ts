@@ -636,6 +636,14 @@ describe("services", () =>
         }
     });
 
+    test("the server's WebSockets take only the path / or *, as Core does", async () =>
+    {
+        await assert.rejects(client.connectService(`rr+ws://localhost:${tcp.listenPort}/robotraconteur?service=test`), /404/);
+        const c = await client.connectService(`rr+ws://localhost:${tcp.listenPort}/?service=test`);
+        assert.equal(await c.callFunction("add", [1, 2]), 3);
+        await client.disconnectService(c);
+    });
+
     test("default WebSocket origins allow local files but not every extension or plain http", async () =>
     {
         for (const o of ["chrome-extension://abcdef", "http://robotraconteur.com", "http://www.robotraconteur.com:80"])

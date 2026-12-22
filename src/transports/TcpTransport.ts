@@ -501,6 +501,17 @@ export class TcpTransport implements Transport, TcpServerParent
             httpError(socket, "404 Not Found");
             return;
         }
+        if (!hostHeader)
+        {
+            // As Core, the transport's own server takes only the path "/" or "*". A web server that
+            // serves Robot Raconteur at another path forwards it as "/", or uses handleUpgrade
+            const parts = (req.url ?? "/").split("?");
+            if (parts.length > 2 || (parts[0] !== "/" && parts[0] !== "*"))
+            {
+                httpError(socket, "404 File not found");
+                return;
+            }
+        }
         const protocols = req.headers["sec-websocket-protocol"];
         if (protocols !== undefined && !protocols.split(",").some((p) => p.trim().toLowerCase() === WEBSOCKET_PROTOCOL))
         {
